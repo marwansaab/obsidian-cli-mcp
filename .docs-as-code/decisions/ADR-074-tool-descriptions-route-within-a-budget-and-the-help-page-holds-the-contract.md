@@ -110,3 +110,7 @@ each other.
 - Help pages are not scanned for internal identifiers; only the published
   texts and the index are (spec 092 Out of Scope).
 - No kernel node, handler, schema shape or error code changed (FR-022).
+
+## Amendment 2026-12-01 — Extended by ADR-082
+
+**Extended by [[ADR-082 - Quirk Knowledge Ships With The Server|ADR-082]]** (decided 2026-12-01 by the owner, from [[MCP Standards Review and Server-Shipped Skills]]). This record made the help page the home of each tool's full contract and kept descriptions to routing. ADR-082 adds a sibling home: a help page still describes one tool, while a task that spans tools or an environment problem is described in a skill shipped with the server and served over the MCP Skills extension. Skills are held to the same kind of mechanical gates as the help pages (tools named are offered, no internal identifiers, size limits). The description budgets and the help page's role are unchanged. The original Decision text above is preserved verbatim.
