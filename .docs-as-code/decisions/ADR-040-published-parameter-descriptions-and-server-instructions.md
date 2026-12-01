@@ -129,3 +129,11 @@ regenerating it — and changed how the source holds it:
   parallel with no "may modify data" prompt — could not run in the unattended
   session (T058). The server side of SC-006 passes on the surface test; the
   client check is left to the owner.
+
+## Amendment 2026-11-05 — Refined by ADR-074
+
+**Refined by [[ADR-074 - Tool Descriptions Route Within A Budget And The Help Page Holds The Contract|ADR-074]]** (PR #143, spec 092, [[BI-0027 - Audit Tool Descriptions]]). This record put parameter rules in the schema and cross-cutting rules in the server instructions, but set no length for a tool description. ADR-074 adds one: each top-level description routes the agent within 400 characters, all of them together within 12,000, checked by a mechanical audit, and the help page holds the full contract. The parameter descriptions and server instructions decided here are unchanged. The original Decision text above is preserved verbatim.
+
+## Amendment 2026-12-01 — Extended by ADR-082
+
+**Extended by [[ADR-082 - Quirk Knowledge Ships With The Server|ADR-082]]** (decided 2026-12-01 by the owner, from [[MCP Standards Review and Server-Shipped Skills]]). This record gave each kind of rule one home: parameter rules in the schema, cross-cutting rules in the server instructions, the long reference in `help`. ADR-082 extends the same split to knowledge about the server's quirks: what the server can fix is fixed, recovery advice goes in the error, one tool's contract stays on its help page, and workflows that span tools or work around the environment ship as skills served over the MCP Skills extension (also readable through `help`). The server instructions gain one line naming those skills; the instructions' length bound and their other content are unchanged. The original Decision text above is preserved verbatim.
