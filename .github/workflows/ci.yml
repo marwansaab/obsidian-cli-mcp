@@ -21,8 +21,55 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A change that touches only Markdown files outside docs/ skips the steps of
+  # the ci job. The ci job still runs, because its four check names are required
+  # by the develop, main and release rulesets: a skipped workflow would leave
+  # them waiting, and a skipped matrix job reports one unexpanded name instead
+  # of four. Markdown under docs/ counts as code: docs/tools/**/*.md ships in
+  # the npm package, the help tool reads it, and tests assert on it.
+  # workflow_dispatch, a push that creates a branch, or an empty diff always
+  # runs the full job.
+  changes:
+    name: Detect code changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare changed files
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          # The pull_request checkout is the merge commit, whose first parent is
+          # the base branch's tip.
+          range=""
+          if [ "$EVENT" = "pull_request" ]; then
+            range="HEAD^1 HEAD"
+          elif [ "$EVENT" = "push" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE $SHA"
+          fi
+          code=true
+          if [ -n "$range" ]; then
+            files=$(git diff --name-only --no-renames $range)
+            printf '%s\n' "$files"
+            if [ -n "$files" ] && [ -z "$(printf '%s\n' "$files" | grep -Ev '\.md$'; printf '%s\n' "$files" | grep -E '^docs/')" ]; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Run lint, typecheck, test and build: $code"
+
   ci:
     name: Lint / Typecheck / Test / Build (${{ matrix.os }}, Node ${{ matrix.node-version }})
+    needs: changes
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -30,27 +77,40 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         node-version: [22, 24]
+    env:
+      CODE_CHANGED: ${{ needs.changes.outputs.code }}
     steps:
+      - name: Markdown-only change needs no checks
+        if: env.CODE_CHANGED == 'false'
+        run: echo "Only Markdown files outside docs/ changed; lint, typecheck, test and build are skipped."
+
       - name: Checkout
+        if: env.CODE_CHANGED != 'false'
         uses: actions/checkout@v7
 
       - name: Setup Node ${{ matrix.node-version }}
+        if: env.CODE_CHANGED != 'false'
         uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies
+        if: env.CODE_CHANGED != 'false'
         run: npm ci
 
       - name: Lint
+        if: env.CODE_CHANGED != 'false'
         run: npm run lint
 
       - name: Typecheck
+        if: env.CODE_CHANGED != 'false'
         run: npm run typecheck
 
       - name: Test (with coverage gate)
+        if: env.CODE_CHANGED != 'false'
         run: npm test
 
       - name: Build
+        if: env.CODE_CHANGED != 'false'
         run: npm run build
